@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phòng Chat & Mic</title>
+    <style>
+        body { font-family: sans-serif; background-color: #1a1a1a; color: white; margin: 0; padding: 0; display: flex; flex-direction: column; height: 100vh; }
+        .chat-header { padding: 10px; background-color: #333; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #4DA6FF; }
+        #room-title { font-size: 1.2em; font-weight: bold; }
+        #chat-box { flex-grow: 1; padding: 10px; overflow-y: auto; display: flex; flex-direction: column-reverse; }
+        .chat-input-area { display: flex; padding: 10px; background-color: #333; border-top: 1px solid #444; }
+        #chat-input { flex-grow: 1; padding: 8px; border-radius: 5px 0 0 5px; border: 1px solid #ccc; }
+        #send-btn { padding: 8px 15px; border-radius: 0 5px 55px 0; border: none; background-color: #4DA6FF; color: white; cursor: pointer; }
+        .message { margin-bottom: 5px; word-wrap: break-word; }
+        .message.self { text-align: right; color: #4DA6FF; }
+        .message.other { text-align: left; color: #28a745; }
+        .back-btn { padding: 8px 15px; background-color: #dc3545; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .mic-btn { padding: 8px 15px; margin-left: 10px; background-color: #ff8c00; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="chat-header">
+        <button class="back-btn" onclick="window.location.href='index.html'">Trở về trang chính</button>
+        <div id="room-title">Phòng: Đang tải...</div>
+        <button class="mic-btn" onclick="toggleMic()">Mic: Tắt 🎤</button>
+    </div>
+
+    <div id="chat-box">
+        <div class="message other">Chào mừng bạn đến phòng chat! (Cần backend để hoạt động)</div>
+    </div>
+    
+    <div class="chat-input-area">
+        <input type="text" id="chat-input" placeholder="Nhập tin nhắn..." onkeydown="if(event.key === 'Enter') sendMessage()">
+        <button id="send-btn" onclick="sendMessage()">Gửi</button>
+    </div>
+
+    <script>
+        // JavaScript cho trang chat.html
+        document.addEventListener('DOMContentLoaded', (event) => {
+            setRoomTitleFromUrl();
+        });
+
+        function setRoomTitleFromUrl() {
+            // Đọc thông số 'room' từ URL (ví dụ: chat.html?room=tenphong)
+            const urlParams = new URLSearchParams(window.location.search);
+            const roomName = urlParams.get('room');
+            
+            if (roomName) {
+                document.getElementById('room-title').textContent = `Phòng: ${decodeURIComponent(roomName)}`;
+                // Đây là nơi bạn sử dụng tên phòng để kết nối backend
+                // connectToWebSocket(roomName); 
+            } else {
+                document.getElementById('room-title').textContent = 'Phòng: Không xác định';
+            }
+        }
+
+        function sendMessage() {
+            const inputElement = document.getElementById('chat-input');
+            const messageText = inputElement.value.trim();
+            if (messageText === '') return;
+            addMessage(`Bạn: ${messageText}`, 'self');
+            inputElement.value = '';
+            // Backend cần thiết để gửi tin nhắn đến người khác trong phòng cụ thể này.
+        }
+
+        function addMessage(text, type) {
+            const chatBox = document.getElementById('chat-box');
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message', type);
+            messageDiv.textContent = text;
+            chatBox.prepend(messageDiv);
+        }
+
+        function toggleMic() {
+            const micBtn = document.querySelector('.mic-btn');
+            alert("Chức năng micrô cần kết nối với máy chủ backend và cấp quyền trình duyệt (WebRTC).");
+            if (micBtn.textContent.includes('Tắt')) {
+                micBtn.textContent = 'Mic: Bật 🔊';
+            } else {
+                micBtn.textContent = 'Mic: Tắt 🎤';
+            }
+        }
+    </script>
+</body>
+</html>

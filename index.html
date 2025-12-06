@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Đếm Ngược (Trang Chính)</title>
+
+    <style>
+        /* CSS Chung */
+        body { background-color: #1a1a1a; color: #ffffff; transition: background-color 0.3s, color 0.3s; font-family: sans-serif; margin: 0; padding: 20px; min-height: 100vh; }
+        body:not(.dark-mode) { background-color: #ffffff; color: #000000; }
+        .dark-mode-toggle { position: fixed; bottom: 20px; right: 20px; padding: 10px 15px; cursor: pointer; border-radius: 50%; background-color: #fff; color: #000; z-index: 1000; border: none; }
+        
+        /* CSS Đếm Ngược và Auth Buttons */
+        .header-auth { position: absolute; top: 20px; right: 20px; display: flex; align-items: center; }
+        .auth-btn { margin-left: 10px; padding: 8px 15px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.9em; }
+        .create-room-btn { background-color: #ff8c00; color: white; }
+        .login-btn { background-color: #4DA6FF; color: white; }
+        .register-btn { background-color: #28a745; color: white; }
+        .container { max-width: 500px; margin: 50px auto; padding: 20px; border: 1px solid #555; border-radius: 10px; text-align: center; background-color: #333; position: relative; margin-top: 100px; } 
+        body:not(.dark-mode) .container { background-color: #f9f9f9; border-color: #ccc; }
+        #event-title { font-size: 1.5em; margin-bottom: 20px; font-weight: bold; color: #4DA6FF; }
+        .countdown-timer { display: flex; justify-content: center; gap: 15px; margin-bottom: 30px; }
+        .timer-box { background-color: #444; padding: 10px; border-radius: 5px; width: 80px; }
+        .settings-btn { position: absolute; bottom: 10px; right: 10px; background-color: #4DA6FF; color: white; }
+        .form-actions { display: flex; justify-content: space-between; }
+        .btn { padding: 10px 15px; border-radius: 5px; border: none; cursor: pointer; margin-top: 10px; }
+        .btn-save-back { background-color: #28a745; color: white; }
+        .btn-back { background-color: #dc3545; color: white; margin-right: 5px; }
+
+        /* CSS Modal (Pop-up) Tạo Phòng */
+        .modal { display: none; position: fixed; z-index: 1001; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); justify-content: center; align-items: center; }
+        .modal-content { background-color: #333; padding: 20px; border-radius: 10px; width: 300px; text-align: center; }
+        body:not(.dark-mode) .modal-content { background-color: #f9f9f9; }
+        .close-btn { float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        #roomNameInput { width: 80%; padding: 10px; margin: 15px 0; }
+        .join-btn { background-color: #28a745; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; }
+
+    </style>
+</head>
+<body class="dark-mode">
+
+    <div class="header-auth">
+        <!-- Nút này gọi Modal để nhập tên phòng -->
+        <button class="auth-btn create-room-btn" onclick="showRoomModal()">Tạo phòng Chat</button>
+        <button class="auth-btn login-btn" onclick="alert('Chức năng Đăng nhập sẽ được phát triển sau.');">Đăng nhập</button>
+        <button class="auth-btn register-btn" onclick="alert('Chức năng Đăng ký sẽ được phát triển sau.');">Đăng ký</button>
+    </div>
+
+    <!-- Modal Tạo/Vào phòng -->
+    <div id="roomModal" class="modal">
+      <div class="modal-content">
+        <span class="close-btn" onclick="closeRoomModal()">&times;</span>
+        <h3>Vào hoặc Tạo phòng</h3>
+        <input type="text" id="roomNameInput" placeholder="Nhập tên phòng (VD: tet2026)">
+        <button class="join-btn" onclick="joinRoom()">Vào phòng</button>
+      </div>
+    </div>
+
+
+    <div class="container">
+        <div id="countdown-display">
+            <div id="event-title">Tên Sự Kiện</div>
+            <div class="countdown-timer">
+                <div class="timer-box"> <span id="days" class="timer-value">00</span> <span class="timer-label">Ngày</span> </div>
+                <div class="timer-box"> <span id="hours" class="timer-value">00</span> <span class="timer-label">Giờ</span> </div>
+                <div class="timer-box"> <span id="minutes" class="timer-value">00</span> <span class="timer-label">Phút</span> </div>
+                <div class="timer-box"> <span id="seconds" class="timer-value">00</span> <span class="timer-label">Giây</span> </div>
+            </div>
+            <button class="settings-btn" onclick="showSetupForm()" title="Cài đặt lại thời gian"> Setting </button>
+        </div>
+        <div id="setup-form-container" style="display: none;">
+            <h3>Cài đặt sự kiện</h3>
+            <input type="text" id="eventNameInput" placeholder="Nhập tên sự kiện" style="width: 90%; padding: 10px; margin-bottom: 10px;">
+            <input type="datetime-local" id="eventTimeInput" style="width: 90%; padding: 10px; margin-bottom: 10px;">
+            <div class="form-actions">
+                <button class="btn btn-back" onclick="goBackToDisplay()">Quay lại</button>
+                <button class="btn btn-save-back" onclick="saveAndStartCountdown()">Lưu và Trở về</button>
+            </div>
+        </div>
+    </div>
+    
+    <button class="dark-mode-toggle" onclick="toggleDarkMode()" aria-label="Toggle dark mode"> <span id="icon">☀️</span> </button>
+
+    <script>
+        // --- Hàm JavaScript cho Modal Tạo Phòng & Chuyển hướng ---
+        function showRoomModal() {
+            document.getElementById('roomModal').style.display = 'flex';
+        }
+
+        function closeRoomModal() {
+            document.getElementById('roomModal').style.display = 'none';
+        }
+
+        function joinRoom() {
+            const roomInput = document.getElementById('roomNameInput');
+            const roomName = encodeURIComponent(roomInput.value.trim()); // Mã hóa tên phòng cho URL
+
+            if (roomName) {
+                // Chuyển hướng sang chat.html và đính kèm tên phòng vào URL query parameter
+                window.location.href = `chat.html?room=${roomName}`;
+            } else {
+                alert("Vui lòng nhập tên phòng.");
+            }
+        }
+        // --- Các hàm JavaScript còn lại (giữ nguyên) ---
+        document.addEventListener('DOMContentLoaded', (event) => {
+            loadSettings(); 
+            initializeCountdown(); 
+        });
+        function initializeCountdown() { 
+            const savedName = localStorage.getItem('countdownName'); const savedTime = localStorage.getItem('countdownTime'); 
+            if (savedName && savedTime) { startCountdown(savedName, savedTime); } else { 
+                const now = new Date(); const currentYear = now.getFullYear();
+                let newYearDate = new Date(currentYear + 1, 0, 1, 0, 0, 0);
+                if (newYearDate.getTime() < now.getTime()) { newYearDate = new Date(currentYear + 2, 0, 1, 0, 0, 0); }
+                const defaultName = "TẾT DƯƠNG LỊCH " + newYearDate.getFullYear();
+                saveSettings(defaultName, newYearDate.toISOString()); startCountdown(defaultName, newYearDate.toISOString());
+            } hideSetupForm(); 
+        }
+        function saveSettings(name, time) { localStorage.setItem('countdownName', name); localStorage.setItem('countdownTime', time); }
+        function loadSettings() { const savedTheme = localStorage.getItem('themeMode'); if (savedTheme === 'dark') { document.body.classList.add('dark-mode'); document.getElementById('icon').textContent = "☀️"; } else if (savedTheme === 'light') { document.body.classList.remove('dark-mode'); document.getElementById('icon').textContent = "🌙"; } }
+        function toggleDarkMode() { document.body.classList.toggle('dark-mode'); const iconElement = document.getElementById('icon'); if (document.body.classList.contains('dark-mode')) { iconElement.textContent = "☀️"; localStorage.setItem('themeMode', 'dark'); } else { iconElement.textContent = "🌙"; localStorage.setItem('themeMode', 'light'); } }
+        let countdownInterval;
+        function updateCountdown(endTime) {
+            const now = new Date().getTime(); const distance = endTime - now;
+            if (distance < 0) { clearInterval(countdownInterval); document.getElementById('days').textContent = '00'; document.getElementById('hours').textContent = '00'; document.getElementById('minutes').textContent = '00'; document.getElementById('seconds').textContent = '00'; document.getElementById('event-title').textContent = localStorage.getItem('countdownName') + " (ĐÃ ĐẾN LÚC!)"; return; }
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24)); const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)); const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60)); const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+            document.getElementById('days').textContent = String(days).padStart(2, '0'); document.getElementById('hours').textContent = String(hours).padStart(2, '0'); document.getElementById('minutes').textContent = String(minutes).padStart(2, '0'); document.getElementById('seconds').textContent = String(seconds).padStart(2, '0');
+        }
+        function startCountdown(name, timeString) { document.getElementById('event-title').textContent = name; const endTime = new Date(timeString).getTime(); if (countdownInterval) clearInterval(countdownInterval); countdownInterval = setInterval(function() { updateCountdown(endTime); }, 1000); updateCountdown(endTime); }
+        function showSetupForm() { document.getElementById('countdown-display').style.display = 'none'; document.getElementById('setup-form-container').style.display = 'block'; document.getElementById('eventNameInput').value = localStorage.getItem('countdownName') || ''; const savedTime = localStorage.getItem('countdownTime'); if (savedTime) { const date = new Date(savedTime); const localISOTime = new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16); document.getElementById('eventTimeInput').value = localISOTime; } }
+        function hideSetupForm() { document.getElementById('countdown-display').style.display = 'block'; document.getElementById('setup-form-container').style.display = 'none'; }
+        function saveAndStartCountdown() { const name = document.getElementById('eventNameInput').value || "Sự kiện không tên"; const timeInput = document.getElementById('eventTimeInput').value; if (timeInput) { const time = new Date(timeInput).toISOString(); saveSettings(name, time); startCountdown(name, time); hideSetupForm(); } else { alert("Vui lòng chọn ngày và giờ hợp lệ."); } }
+        function goBackToDisplay() { hideSetupForm(); initializeCountdown(); }
+    </script>
+</body>
+</html>
